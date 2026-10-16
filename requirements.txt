@@ -1,0 +1,18 @@
+# Dependencias de runtime do Simulador de Curtailment (ONS).
+# Versoes fixadas para reprodutibilidade do ambiente e do build (PyInstaller).
+# ATUALIZADO para a estrutura nova (envio TI): adicionados altair e plotly.
+pandas==2.3.3
+numpy==2.3.5
+pyarrow==24.0.0
+streamlit==1.57.0
+altair==5.5.0
+plotly==6.3.1
+
+# IMPORTANTE: starlette/uvicorn FIXADOS em versoes compativeis com o Streamlit 1.57.0.
+# As versoes mais novas (starlette>=1.8) quebram o servidor de arquivos estaticos
+# (favicon retorna HTTP 500 -> navegador mostra o globo padrao em vez do icone).
+starlette==0.47.3
+uvicorn==0.34.0
+
+# Build do executavel (opcional, apenas para gerar o .exe):
+# pyinstaller

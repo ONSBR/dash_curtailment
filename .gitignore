@@ -1,0 +1,31 @@
+# ==== Artefatos de build (gerados pelo PyInstaller) ====
+build/
+dist/
+*.spec
+
+# ==== Instalador (distribuido via GitHub Releases, nao versionado) ====
+installer/
+*.exe
+
+# ==== Dados gerados / saidas / backups ====
+output/
+output_history/
+
+# ==== Ambiente virtual / caches Python ====
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# ==== Streamlit / temporarios ====
+.streamlit/secrets.toml
+*.log
+*.tmp
+
+# ==== SO / editores ====
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/

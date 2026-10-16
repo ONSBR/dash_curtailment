@@ -1,0 +1,19 @@
+title: Curtailment - Balanco de Demanda
+description: Ferramenta para prospecção de curtailment de fontes renováveis no SIN
+theme: jekyll-theme-cayman
+baseurl: "/curtailment-app"
+
+# Navigation
+nav:
+  - title: Início
+    url: /
+  - title: Metodologia
+    url: /pages/metodologia
+  - title: Entrada
+    url: /pages/entrada
+  - title: Saída
+    url: /pages/saida
+  - title: Interface
+    url: /pages/interface
+  - title: Limitações
+    url: /pages/limitacoes

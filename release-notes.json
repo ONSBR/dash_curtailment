@@ -1,0 +1,39 @@
+{
+  "app_name": "Simulador de Curtailment",
+  "subtitle": "Análise de corte com viés probabilístico",
+  "version": "1.1.0",
+  "platform": "auto",
+  "area": "Gerência de Estudos Energéticos",
+  "org": "Operador Nacional do Sistema Elétrico — ONS",
+  "releases": [
+    {
+      "version": "1.1.0",
+      "date": "2026-10-13",
+      "features": [
+        "Janela 'Sobre' com informações da versão e notas de release (changelog)",
+        "Abas de visualização no padrão visual ONS/PROSPEC",
+        "Logo ONSTEC no canto direito do cabeçalho",
+        "Terminal de processamento em tempo real durante a simulação",
+        "Botões de download dos modelos (templates) de entrada",
+        "Identidade visual alinhada ao padrão ONS (cores, fonte Manrope)"
+      ],
+      "bugs": [
+        "Correção do ícone e do idioma da janela (pt-BR, sem barra de tradução)",
+        "Correção da sobreposição entre o eixo 'Hora do Dia' e a legenda nos gráficos",
+        "Ajustes de layout e espaçamento na barra lateral"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-08-01",
+      "features": [
+        "Primeira versão distribuída",
+        "Upload dos CSVs de entrada (carga, geração, limites, MMGD)",
+        "Processamento probabilístico com envelope P10–P90 e nuvem de cenários",
+        "Calculadora What-If interativa",
+        "Download dos resultados em CSV"
+      ],
+      "bugs": []
+    }
+  ]
+}
