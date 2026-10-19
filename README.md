@@ -79,7 +79,7 @@ O instalador é gerado e publicado pelo GitHub Actions (`.github/workflows/relea
 2. Abra um PR para a `main` e faça o merge.
 3. O workflow gera o `setup_curtailment.exe` e publica a Release `vX.Y.Z`, com as notas montadas a partir do `release-notes.json`.
 
-Antes de publicar, o próprio workflow testa o instalador num Windows do GitHub: instala em modo silencioso, confere a versão registrada, roda uma simulação com dados sintéticos (`tests/smoke/gerar_dados_teste.py`) e abre a interface num navegador sem tela. Se algum teste falhar, nada é publicado. As evidências (logs e captura da tela inicial) ficam nos artefatos da execução.
+Em todo PR (exceto os que mudam apenas documentação) e antes de publicar, o próprio workflow testa o instalador num Windows do GitHub: instala em modo silencioso, confere a versão registrada, roda uma simulação com dados sintéticos (`tests/smoke/gerar_dados_teste.py`) e abre a interface num navegador sem tela. Se algum teste falhar, nada é publicado. As evidências (logs e captura da tela inicial) ficam nos artefatos da execução.
 
 Para gerar um instalador de teste sem publicar, use **Actions → Build e Release → Run workflow**. O arquivo fica disponível por 14 dias nos artefatos da execução.
 
