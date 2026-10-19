@@ -213,7 +213,7 @@ jobs:
           $ok = Select-String -Path $log -Pattern '\[selftest\] OK .*parquets=(\d+)' | Select-Object -Last 1
           if (-not $ok) { throw "A simulacao falhou dentro do executavel (veja o log acima)" }
           $n = [int]$ok.Matches[0].Groups[1].Value
-          if ($n -lt 4) { throw "Esperados 4 arquivos de resultado (um por subsistema), gerados: $n" }
+          if ($n -lt 5) { throw "Esperados 5 arquivos de resultado (4 subsistemas + SIN), gerados: $n" }
 
       - name: "Teste: interface abre e mostra a versao"
         shell: pwsh
