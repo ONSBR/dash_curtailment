@@ -1,0 +1,199 @@
+# Build e publicacao do instalador Windows (setup_curtailment.exe).
+#
+# Gatilhos:
+#  - PR para a main: valida o release-notes.json e a sintaxe do codigo (Linux, rapido).
+#    Se o PR mexer em arquivos de build, gera tambem um instalador de teste (artefato).
+#  - Push na main que altere o release-notes.json: se a versao ainda nao tem tag,
+#    gera o instalador e publica a Release vX.Y.Z com as notas do proprio JSON.
+#  - Execucao manual (Actions > Build e Release > Run workflow): gera um instalador
+#    de teste a partir da branch escolhida, sem publicar nada.
+#
+# Para lancar uma versao: suba "version" no release-notes.json, adicione a entrada
+# correspondente em "releases" e faca merge na main.
+
+name: Build e Release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths: [release-notes.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHON_VERSION: "3.12"
+  PYINSTALLER_VERSION: "6.22.3"
+
+jobs:
+  validar:
+    name: Validar versao e codigo
+    runs-on: ubuntu-latest
+    outputs:
+      versao: ${{ steps.versao.outputs.versao }}
+      versao_app: ${{ steps.decisao.outputs.versao_app }}
+      build: ${{ steps.decisao.outputs.build }}
+      publicar: ${{ steps.decisao.outputs.publicar }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Ler versao do release-notes.json
+        id: versao
+        run: |
+          versao=$(jq -er '.version' release-notes.json)
+          if ! [[ "$versao" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error file=release-notes.json::\"version\" deve estar no formato X.Y.Z (encontrado: $versao)"
+            exit 1
+          fi
+          if ! jq -e --arg v "$versao" 'any(.releases[]; .version == $v)' release-notes.json > /dev/null; then
+            echo "::error file=release-notes.json::Nao ha entrada em \"releases\" para a versao $versao"
+            exit 1
+          fi
+          echo "versao=$versao" >> "$GITHUB_OUTPUT"
+          echo "Versao no release-notes.json: $versao"
+
+      - name: Checar sintaxe do Python
+        run: python3 -m compileall -q source build_exe.py
+
+      - name: Decidir o que rodar
+        id: decisao
+        env:
+          VERSAO: ${{ steps.versao.outputs.versao }}
+          EVENTO: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          build=false
+          publicar=false
+          tag_existe=false
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSAO" > /dev/null; then
+            tag_existe=true
+          fi
+
+          case "$EVENTO" in
+            push)
+              if [ "$tag_existe" = true ]; then
+                echo "::notice::A tag v$VERSAO ja existe, nada a publicar. Para uma nova release, suba a versao no release-notes.json."
+              else
+                build=true
+                publicar=true
+              fi
+              ;;
+            workflow_dispatch)
+              build=true
+              ;;
+            pull_request)
+              if git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(build_exe\.py|installer\.iss|requirements\.txt|\.github/workflows/)'; then
+                build=true
+                echo "::notice::O PR altera arquivos de build: sera gerado um instalador de teste."
+              fi
+              if [ "$tag_existe" = false ]; then
+                echo "::notice::Ao fazer merge, sera publicada a Release v$VERSAO."
+              fi
+              ;;
+          esac
+
+          # Instaladores de teste levam um sufixo para nao se confundirem com os oficiais.
+          if [ "$publicar" = true ]; then
+            versao_app="$VERSAO"
+          else
+            versao_app="$VERSAO-teste.$GITHUB_RUN_NUMBER"
+          fi
+
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "publicar=$publicar" >> "$GITHUB_OUTPUT"
+          echo "versao_app=$versao_app" >> "$GITHUB_OUTPUT"
+          echo "build=$build publicar=$publicar versao_app=$versao_app"
+
+  build:
+    name: Gerar instalador (Windows)
+    needs: validar
+    if: needs.validar.outputs.build == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      VERSAO_APP: ${{ needs.validar.outputs.versao_app }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # build_exe.py localiza o PyInstaller a partir do Python em uso,
+      # por isso tudo roda dentro de um .venv.
+      - name: Criar ambiente virtual e instalar dependencias
+        shell: pwsh
+        run: |
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv\Scripts\python.exe -m pip install -r requirements.txt "pyinstaller==$env:PYINSTALLER_VERSION"
+
+      - name: Gerar executavel (PyInstaller)
+        shell: pwsh
+        run: .\.venv\Scripts\python.exe build_exe.py
+
+      - name: Gerar instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --yes --no-progress
+          }
+          & $iscc "/DAppVersion=$env:VERSAO_APP" installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: setup_curtailment-${{ env.VERSAO_APP }}
+          path: installer/setup_curtailment.exe
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publicar Release
+    needs: [validar, build]
+    if: needs.validar.outputs.publicar == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSAO: ${{ needs.validar.outputs.versao }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: setup_curtailment-${{ needs.validar.outputs.versao_app }}
+          path: instalador
+
+      - name: Montar notas a partir do release-notes.json
+        run: |
+          jq -r --arg v "$VERSAO" '
+            .releases[] | select(.version == $v) |
+            "Versão \(.version) — \(.date)",
+            "",
+            (if (.features // [] | length) > 0 then "## Novidades", (.features[] | "- \(.)"), "" else empty end),
+            (if (.bugs // [] | length) > 0 then "## Correções", (.bugs[] | "- \(.)"), "" else empty end),
+            "Instalador Windows: baixe o `setup_curtailment.exe` abaixo, em Assets."
+          ' release-notes.json > notas.md
+          cat notas.md
+
+      - name: Criar tag e Release
+        run: |
+          gh release create "v$VERSAO" instalador/setup_curtailment.exe \
+            --target "$GITHUB_SHA" \
+            --title "Curtailment v$VERSAO" \
+            --notes-file notas.md \
+            --latest

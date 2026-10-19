@@ -23,7 +23,9 @@ A ferramenta realiza o balanço horário entre demanda e geração, categorizand
 
 ### Opção 1: Executável (Windows)
 
-Baixe o instalador na página de [Releases](https://github.com/matheusvilella/curtailment-app/releases/latest) e execute. Não requer Python instalado.
+Baixe o instalador na página de [Releases](https://github.com/ONSBR/dash_curtailment/releases/latest) e execute. Não requer Python instalado.
+
+Link direto para a versão mais recente: [setup_curtailment.exe](https://github.com/ONSBR/dash_curtailment/releases/latest/download/setup_curtailment.exe)
 
 ### Opção 2: Python
 
@@ -31,11 +33,11 @@ Requisitos: Python 3.11+
 
 ```bash
 # Clone o repositório
-git clone https://github.com/matheusvilella/curtailment-app.git
-cd curtailment-app
+git clone https://github.com/ONSBR/dash_curtailment.git
+cd dash_curtailment
 
 # Instale as dependências
-pip install streamlit pandas pyarrow plotly openpyxl duckdb
+pip install -r requirements.txt
 
 # Execute
 streamlit run source/app.py
@@ -68,6 +70,16 @@ Coloque os arquivos CSV na pasta `input/`:
 | `gerns.csv` | Cenários de geração EOL/UFV/PCH/PCT |
 | `mmgd.csv` | Projeção de geração MMGD |
 | `limites.csv` | Limites de intercâmbio entre subsistemas |
+
+## Publicando uma nova versão
+
+O instalador é gerado e publicado pelo GitHub Actions (`.github/workflows/release.yml`):
+
+1. Em `release-notes.json`, suba o campo `version` (formato `X.Y.Z`) e adicione a entrada correspondente em `releases`, com `date`, `features` e `bugs`.
+2. Abra um PR para a `main` e faça o merge.
+3. O workflow gera o `setup_curtailment.exe` e publica a Release `vX.Y.Z`, com as notas montadas a partir do `release-notes.json`.
+
+Para gerar um instalador de teste sem publicar, use **Actions → Build e Release → Run workflow**. O arquivo fica disponível por 14 dias nos artefatos da execução.
 
 ## Documentação
 

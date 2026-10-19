@@ -2,17 +2,24 @@
 ; Gera o instalador setup_curtailment.exe
 ;
 ; Pre-requisito: Inno Setup 6+ instalado
-; Uso: iscc installer.iss
+; Uso: iscc /DAppVersion=1.2.0 installer.iss
 ;      (execute a partir da RAIZ do projeto, onde fica a pasta dist\)
 ;
 ; ADAPTADO: caminhos relativos ({#SourcePath}) em vez de hardcode D:\REPOS.
 ; {#SourcePath} = pasta onde este .iss esta (a raiz do projeto).
+;
+; A versao vem de fora: o workflow do GitHub passa /DAppVersion com a versao
+; do release-notes.json. Sem o parametro, o instalador sai como 0.0.0-dev.
 
 #define ProjRoot SourcePath
 
+#ifndef AppVersion
+  #define AppVersion "0.0.0-dev"
+#endif
+
 [Setup]
 AppName=Curtailment - Balanco de Demanda
-AppVersion=1.0.0
+AppVersion={#AppVersion}
 AppPublisher=ONS
 AppPublisherURL=https://www.ons.org.br
 DefaultDirName={autopf}\Curtailment
