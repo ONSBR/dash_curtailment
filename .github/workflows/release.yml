@@ -1,8 +1,9 @@
 # Build e publicacao do instalador Windows (setup_curtailment.exe).
 #
 # Gatilhos:
-#  - PR para a main: valida o release-notes.json e a sintaxe do codigo (Linux, rapido).
-#    Se o PR mexer em arquivos de build, gera tambem um instalador de teste (artefato).
+#  - PR para a main: valida o release-notes.json e a sintaxe do codigo (Linux, rapido)
+#    e gera e testa um instalador (artefato). So PRs que mexem apenas em
+#    documentacao (docs/, *.md, LICENSE, .gitignore) dispensam o build.
 #  - Push na main que altere o release-notes.json: se a versao ainda nao tem tag,
 #    gera o instalador e publica a Release vX.Y.Z com as notas do proprio JSON.
 #  - Execucao manual (Actions > Build e Release > Run workflow): gera um instalador
@@ -97,9 +98,13 @@ jobs:
               build=true
               ;;
             pull_request)
-              if git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(build_exe\.py|installer\.iss|requirements\.txt|\.github/workflows/|tests/smoke/)'; then
+              # Basta um arquivo fora da documentacao para o PR gerar e testar o instalador.
+              fora_docs=$(git diff --name-only "$BASE_SHA" HEAD | grep -cvE '^docs/|\.md$|^LICENSE$|^\.gitignore$' || true)
+              if [ "$fora_docs" -gt 0 ]; then
                 build=true
-                echo "::notice::O PR altera arquivos de build: sera gerado um instalador de teste."
+                echo "::notice::O PR altera o app ou o build: o instalador sera gerado e testado."
+              else
+                echo "::notice::O PR altera apenas documentacao: build do instalador dispensado."
               fi
               if [ "$tag_existe" = false ]; then
                 echo "::notice::Ao fazer merge, sera publicada a Release v$VERSAO."
