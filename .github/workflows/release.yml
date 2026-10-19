@@ -8,6 +8,11 @@
 #  - Execucao manual (Actions > Build e Release > Run workflow): gera um instalador
 #    de teste a partir da branch escolhida, sem publicar nada.
 #
+# Todo instalador gerado passa por um teste automatico no proprio runner Windows
+# antes de virar artefato ou Release: instalacao silenciosa, versao registrada no
+# Windows, simulacao com dados sinteticos (autoteste do launcher) e abertura da
+# interface num navegador sem tela. Se algum teste falhar, nada e publicado.
+#
 # Para lancar uma versao: suba "version" no release-notes.json, adicione a entrada
 # correspondente em "releases" e faca merge na main.
 
@@ -31,6 +36,7 @@ concurrency:
 env:
   PYTHON_VERSION: "3.12"
   PYINSTALLER_VERSION: "6.22.3"
+  PLAYWRIGHT_VERSION: "1.63.0"
 
 jobs:
   validar:
@@ -91,7 +97,7 @@ jobs:
               build=true
               ;;
             pull_request)
-              if git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(build_exe\.py|installer\.iss|requirements\.txt|\.github/workflows/)'; then
+              if git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(build_exe\.py|installer\.iss|requirements\.txt|\.github/workflows/|tests/smoke/)'; then
                 build=true
                 echo "::notice::O PR altera arquivos de build: sera gerado um instalador de teste."
               fi
@@ -120,6 +126,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     env:
+      VERSAO: ${{ needs.validar.outputs.versao }}
       VERSAO_APP: ${{ needs.validar.outputs.versao_app }}
     steps:
       - uses: actions/checkout@v7
@@ -152,6 +159,99 @@ jobs:
           }
           & $iscc "/DAppVersion=$env:VERSAO_APP" installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # ------------------------------------------------------------------
+      # Teste automatico do instalador (substitui o teste manual no Windows)
+      # ------------------------------------------------------------------
+      - name: "Teste: instalacao silenciosa e versao registrada"
+        shell: pwsh
+        run: |
+          $evid = (New-Item -ItemType Directory -Force evidencias).FullName
+          $dir = Join-Path $env:RUNNER_TEMP 'Curtailment'
+          $p = Start-Process -FilePath installer\setup_curtailment.exe -Wait -PassThru -ArgumentList `
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$dir", "/LOG=$evid\instalacao.log"
+          if ($p.ExitCode -ne 0) { throw "O instalador terminou com codigo $($p.ExitCode)" }
+          if (-not (Test-Path "$dir\Curtailment.exe")) { throw "Curtailment.exe nao foi instalado em $dir" }
+          "APP_DIR=$dir" >> $env:GITHUB_ENV
+
+          $registro = Get-ChildItem -ErrorAction SilentlyContinue `
+              'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+              'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+              'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall' |
+            Get-ItemProperty -ErrorAction SilentlyContinue |
+            Where-Object DisplayName -like 'Curtailment*' | Select-Object -First 1
+          if (-not $registro) { throw "O Curtailment nao aparece em Programas instalados" }
+          Write-Host "Programas instalados: $($registro.DisplayName) | versao $($registro.DisplayVersion)"
+          if ($registro.DisplayVersion -ne $env:VERSAO_APP) {
+            throw "Versao registrada '$($registro.DisplayVersion)' difere da esperada '$env:VERSAO_APP'"
+          }
+
+      - name: "Teste: simulacao no executavel instalado"
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $dados = Join-Path $env:RUNNER_TEMP 'dados_teste'
+          python tests/smoke/gerar_dados_teste.py $dados
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Autoteste embutido no launcher.py: roda o processamento paralelo no
+          # executavel congelado e grava o resultado em selftest.log.
+          $env:CURTAIL_SELFTEST = '1'
+          $env:CURTAIL_SELFTEST_INP = $dados
+          $env:CURTAIL_SELFTEST_GERSIM = 'gersim.csv'
+          $p = Start-Process -FilePath "$env:APP_DIR\Curtailment.exe" -Wait -PassThru
+          Remove-Item Env:CURTAIL_SELFTEST
+
+          $log = Join-Path $env:LOCALAPPDATA 'Curtailment\selftest.log'
+          if (-not (Test-Path $log)) { throw "selftest.log nao foi gerado (codigo de saida $($p.ExitCode))" }
+          Get-Content $log
+          $ok = Select-String -Path $log -Pattern '\[selftest\] OK .*parquets=(\d+)' | Select-Object -Last 1
+          if (-not $ok) { throw "A simulacao falhou dentro do executavel (veja o log acima)" }
+          $n = [int]$ok.Matches[0].Groups[1].Value
+          if ($n -lt 4) { throw "Esperados 4 arquivos de resultado (um por subsistema), gerados: $n" }
+
+      - name: "Teste: interface abre e mostra a versao"
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          python -m pip install --quiet "playwright==$env:PLAYWRIGHT_VERSION"
+          $launcherLog = Join-Path $env:LOCALAPPDATA 'Curtailment\launcher.log'
+          $app = Start-Process -FilePath "$env:APP_DIR\Curtailment.exe" -PassThru
+
+          # O launcher escolhe a primeira porta livre a partir da 8501 e registra no log
+          $url = $null
+          foreach ($i in 1..90) {
+            Start-Sleep -Seconds 2
+            $linha = Select-String -Path $launcherLog -Pattern 'URL: (http://\S+)' -ErrorAction SilentlyContinue | Select-Object -Last 1
+            if ($linha) {
+              $url = $linha.Matches[0].Groups[1].Value
+              try {
+                if ((Invoke-WebRequest "$url/_stcore/health" -UseBasicParsing -TimeoutSec 2).Content -eq 'ok') { break }
+              } catch {}
+            }
+            $url = $null
+          }
+          if (-not $url) { Get-Content $launcherLog -Tail 80; throw "O app nao respondeu em 3 minutos" }
+
+          python tests/smoke/verificar_interface.py $url $env:VERSAO evidencias\tela-inicial.png
+          $rc = $LASTEXITCODE
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+          if ($rc -ne 0) { Get-Content $launcherLog -Tail 80; exit $rc }
+
+      - name: Guardar evidencias do teste
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force evidencias | Out-Null
+          Copy-Item (Join-Path $env:LOCALAPPDATA 'Curtailment\*.log') evidencias -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: evidencias-teste-${{ env.VERSAO_APP }}
+          path: evidencias/
+          if-no-files-found: warn
+          retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:
