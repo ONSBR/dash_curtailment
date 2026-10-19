@@ -113,11 +113,19 @@ def _first_existing_b64(paths) -> str:
 
 @st.cache_resource(show_spinner=False)
 def _load_page_icon():
-    """Carrega o icone da pagina como PIL.Image (cacheado como recurso)."""
+    """Carrega o icone da pagina como PIL.Image (cacheado como recurso).
+
+    A imagem e decodificada aqui por inteiro (load + copy). O Image.open sozinho
+    e preguicoso: le o arquivo so no primeiro uso. Como o cache_resource
+    compartilha o mesmo objeto entre sessoes, duas sessoes abrindo ao mesmo
+    tempo liam o arquivo juntas e corrompiam a leitura ("broken data stream").
+    """
     for _p in (_app_icon_png, _favicon):
         if _p.exists():
             try:
-                return _PILImage.open(str(_p))
+                with _PILImage.open(str(_p)) as _img:
+                    _img.load()
+                    return _img.copy()
             except Exception:
                 continue
     return "⚡"

@@ -1,11 +1,20 @@
 {
   "app_name": "Simulador de Curtailment",
   "subtitle": "Análise de corte com viés probabilístico",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "platform": "auto",
   "area": "Gerência de Estudos Energéticos",
   "org": "Operador Nacional do Sistema Elétrico — ONS",
   "releases": [
+    {
+      "version": "1.1.1",
+      "date": "2026-10-19",
+      "features": [],
+      "bugs": [
+        "Correção de erro ao abrir o aplicativo em duas abas ou janelas ao mesmo tempo (falha ao carregar o ícone da página)",
+        "O instalador passa a registrar a versão correta em Programas instalados (antes aparecia sempre 1.0.0)"
+      ]
+    },
     {
       "version": "1.1.0",
       "date": "2026-10-13",

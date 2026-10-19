@@ -79,13 +79,20 @@ def escrever(destino, nome, cabecalho, linhas):
 def gerar(destino):
     destino.mkdir(parents=True, exist_ok=True)
 
+    # A carga do SIN (CODSUBS 99) precisa vir no arquivo: o pipeline agrega a
+    # geracao do SIN, mas nao a carga. Sem essas linhas, a categorizacao do
+    # corte fica vazia e o resultado sai com corte zero.
     carga = []
     for ano, mes, hora in linhas_horarias():
-        for cod, nome, media in SUBSISTEMAS:
-            for perfil, freq, fator in PERFIS:
+        for perfil, freq, fator in PERFIS:
+            total = 0.0
+            for cod, nome, media in SUBSISTEMAS:
                 valor = round(media * fator * curva_carga(hora), 2)
+                total += valor
                 carga.append([CASO, data_hora(ano, mes, hora), ano, mes, hora, nome, cod,
                               perfil, freq, valor, patamar(hora)])
+            carga.append([CASO, data_hora(ano, mes, hora), ano, mes, hora, "SIN", 99,
+                          perfil, freq, round(total, 2), patamar(hora)])
     escrever(destino, "carga.csv",
              ["CASO", "DATA", "ANO", "MES", "HORA", "SUBSISTEMA", "CODSUBS", "PERFIL",
               "OCORRENCIA_CENARIO", "VALOR", "PATAMAR"], carga)
