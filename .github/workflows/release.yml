@@ -184,7 +184,7 @@ jobs:
               'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
               'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall' |
             Get-ItemProperty -ErrorAction SilentlyContinue |
-            Where-Object DisplayName -like 'Curtailment*' | Select-Object -First 1
+            Where-Object DisplayName -like '*Curtailment*' | Select-Object -First 1
           if (-not $registro) { throw "O Curtailment nao aparece em Programas instalados" }
           Write-Host "Programas instalados: $($registro.DisplayName) | versao $($registro.DisplayVersion)"
           if ($registro.DisplayVersion -ne $env:VERSAO_APP) {

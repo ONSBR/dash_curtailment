@@ -1,5 +1,5 @@
 {
-  "app_name": "Simulador de Curtailment",
+  "app_name": "Ferramenta de Prospecção de Curtailment",
   "subtitle": "Análise de corte com viés probabilístico",
   "version": "1.2.0",
   "platform": "auto",

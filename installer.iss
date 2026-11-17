@@ -18,7 +18,11 @@
 #endif
 
 [Setup]
-AppName=Curtailment - Balanco de Demanda
+; AppId fixo com o nome antigo: o Windows identifica a instalacao pelo AppId
+; (antes igual ao AppName). Mantendo-o, a troca de nome atualiza a versao ja
+; instalada em vez de criar uma segunda entrada em Programas instalados.
+AppId=Curtailment - Balanco de Demanda
+AppName=Ferramenta de Prospecção de Curtailment
 AppVersion={#AppVersion}
 AppPublisher=ONS
 AppPublisherURL=https://www.ons.org.br

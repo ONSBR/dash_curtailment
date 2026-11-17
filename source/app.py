@@ -1,5 +1,5 @@
 """
-Simulador de Curtailment — Viés Probabilístico
+Ferramenta de Prospecção de Curtailment — Viés Probabilístico
 Interface web para upload dos CSVs, processamento e download do resultado.
 """
 import streamlit as st
@@ -135,7 +135,7 @@ def _load_page_icon():
 def _load_release_info() -> dict:
     """Carrega release-notes.json (cacheado). Fallback para defaults."""
     info = {
-        "app_name": "Simulador de Curtailment",
+        "app_name": "Ferramenta de Prospecção de Curtailment",
         "subtitle": "Análise de corte com viés probabilístico",
         "version": "1.0.0",
         "platform": "win32",
@@ -171,7 +171,7 @@ _release_info = _load_release_info()
 # Page config
 # ---------------------------------------------------------------------------
 st.set_page_config(
-    page_title="Simulador de Curtailment — Viés Probabilístico",
+    page_title="Ferramenta de Prospecção de Curtailment — Viés Probabilístico",
     page_icon=_icon,
     layout="wide",
     initial_sidebar_state="expanded",
@@ -244,7 +244,7 @@ if _logo_b64:
     }}
     /* Titulo do header (um pouco maior) */
     header[data-testid="stHeader"]::before {{
-        content: "Simulador de Curtailment — Viés Probabilístico";
+        content: "Ferramenta de Prospecção de Curtailment — Viés Probabilístico";
         display: flex;
         align-items: center;
         position: absolute;
@@ -1143,7 +1143,7 @@ def _show_about_dialog():
         if _app_icon_b64 else ""
     )
 
-    app_name = _html.escape(_release_info.get("app_name", "Simulador de Curtailment"))
+    app_name = _html.escape(_release_info.get("app_name", "Ferramenta de Prospecção de Curtailment"))
     subtitle = _html.escape(_release_info.get("subtitle", ""))
     version = _html.escape(str(_release_info.get("version", APP_VERSION)))
     # Plataforma: detecta a arquitetura real em runtime (nao depende de valor fixo)

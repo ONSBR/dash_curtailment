@@ -1,5 +1,5 @@
 ﻿TERMOS DE USO E POLÍTICA DE PRIVACIDADE
-Simulador de Curtailment - Operador Nacional do Sistema Elétrico (ONS)
+Ferramenta de Prospecção de Curtailment - Operador Nacional do Sistema Elétrico (ONS)
 
 Este software possui caráter prospectivo e de apoio a estudos, cujos resultados decorrem das premissas, cenários, parâmetros e dados empregados e não representam garantia de ocorrência futura.
 
