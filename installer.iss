@@ -108,11 +108,38 @@ begin
     WizardForm.NextButton.Enabled := TermosCheckBox.Checked;
 end;
 
+// Instalacao silenciosa (/SILENT ou /VERYSILENT) nao exibe a pagina de
+// Termos de Uso. Para nao instalar sem aceite, ela so prossegue se o
+// parametro /ACEITO_TERMOS for informado por quem executa o instalador
+// (ex.: setup_curtailment.exe /VERYSILENT /ACEITO_TERMOS). Sem ele, o
+// instalador encerra antes de instalar (codigo de saida 1).
+function AceiteTermosNaLinhaDeComando(): Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/ACEITO_TERMOS') = 0 then
+    begin
+      Result := True;
+      Exit;
+    end;
+end;
+
 // Mata o processo Curtailment antes de instalar/desinstalar
 function InitializeSetup(): Boolean;
 var
   ResultCode: Integer;
 begin
+  if WizardSilent and not AceiteTermosNaLinhaDeComando then
+  begin
+    Log('Instalacao silenciosa cancelada: informe /ACEITO_TERMOS para aceitar os Termos de Uso e Politica de Privacidade.');
+    SuppressibleMsgBox('A instalação silenciosa exige o aceite dos Termos de Uso e Política de Privacidade.' + #13#10 +
+      'Execute novamente informando o parâmetro /ACEITO_TERMOS.', mbError, MB_OK, IDOK);
+    Result := False;
+    Exit;
+  end;
+
   Exec('taskkill.exe', '/F /IM Curtailment.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   Result := True;
 end;

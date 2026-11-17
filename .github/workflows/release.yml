@@ -174,7 +174,7 @@ jobs:
           $evid = (New-Item -ItemType Directory -Force evidencias).FullName
           $dir = Join-Path $env:RUNNER_TEMP 'Curtailment'
           $p = Start-Process -FilePath installer\setup_curtailment.exe -Wait -PassThru -ArgumentList `
-            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$dir", "/LOG=$evid\instalacao.log"
+            '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/ACEITO_TERMOS', "/DIR=$dir", "/LOG=$evid\instalacao.log"
           if ($p.ExitCode -ne 0) { throw "O instalador terminou com codigo $($p.ExitCode)" }
           if (-not (Test-Path "$dir\Curtailment.exe")) { throw "Curtailment.exe nao foi instalado em $dir" }
           "APP_DIR=$dir" >> $env:GITHUB_ENV

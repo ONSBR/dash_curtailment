@@ -10,7 +10,7 @@
       "version": "1.2.0",
       "date": "2026-11-17",
       "features": [
-        "Instalador exibe os Termos de Uso e Política de Privacidade, com aceite obrigatório (\"Li e concordo com os Termos de Uso e Política de Privacidade\") para prosseguir com a instalação",
+        "Instalador exibe os Termos de Uso e Política de Privacidade, com aceite obrigatório (\"Li e concordo com os Termos de Uso e Política de Privacidade\") para prosseguir com a instalação; a instalação silenciosa exige o parâmetro /ACEITO_TERMOS",
         "Novo nome da aplicação e do instalador: Ferramenta de Prospecção de Curtailment (antes Simulador de Curtailment)"
       ],
       "bugs": []

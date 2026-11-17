@@ -27,6 +27,12 @@ Baixe o instalador na página de [Releases](https://github.com/ONSBR/dash_curtai
 
 Link direto para a versão mais recente: [setup_curtailment.exe](https://github.com/ONSBR/dash_curtailment/releases/latest/download/setup_curtailment.exe)
 
+Na instalação, é obrigatório aceitar os Termos de Uso e Política de Privacidade. Para instalação silenciosa (`/SILENT` ou `/VERYSILENT`, ex.: distribuição pela TI), o aceite deve ser informado pelo parâmetro `/ACEITO_TERMOS`; sem ele, o instalador encerra sem instalar (código de saída 1):
+
+```
+setup_curtailment.exe /VERYSILENT /ACEITO_TERMOS
+```
+
 ### Opção 2: Python
 
 Requisitos: Python 3.11+
