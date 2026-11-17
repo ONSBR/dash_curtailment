@@ -11,7 +11,7 @@ import winreg
 import subprocess
 import logging
 
-APP_TITLE = "Simulador de Curtailment - Viés Probabilístico"
+APP_TITLE = "Ferramenta de Prospecção de Curtailment - Viés Probabilístico"
 STREAMLIT_PORT = 8501
 STREAMLIT_HOST = "127.0.0.1"
 

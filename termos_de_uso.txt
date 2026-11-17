@@ -1,0 +1,10 @@
+﻿TERMOS DE USO E POLÍTICA DE PRIVACIDADE
+Ferramenta de Prospecção de Curtailment - Operador Nacional do Sistema Elétrico (ONS)
+
+Este software possui caráter prospectivo e de apoio a estudos, cujos resultados decorrem das premissas, cenários, parâmetros e dados empregados e não representam garantia de ocorrência futura.
+
+A utilização deste software e eventuais versões modificadas por terceiros não substitui nem representa produtos, dados, orientações ou posicionamentos oficiais do Operador Nacional do Sistema Elétrico (ONS), cabendo ao usuário avaliar sua adequação à finalidade pretendida, sem que a disponibilização implique, por si só, compromisso do ONS quanto à manutenção, atualização, suporte ou evolução da solução.
+
+A licença concedida sobre a ferramenta não importa autorização para utilização das marcas, logotipos ou demais sinais distintivos do ONS, salvo autorização específica.
+
+A utilização ou modificação do código por terceiros não constitui que determinado produto, solução ou versão derivada foi homologada, certificada, recomendada ou validada pelo ONS.

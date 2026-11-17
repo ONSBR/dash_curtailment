@@ -1,4 +1,4 @@
-# Dependencias de runtime do Simulador de Curtailment (ONS).
+# Dependências de runtime da Ferramenta de Prospecção de Curtailment (ONS).
 # Versoes fixadas para reprodutibilidade do ambiente e do build (PyInstaller).
 # ATUALIZADO para a estrutura nova (envio TI): adicionados altair e plotly.
 pandas==2.3.3
