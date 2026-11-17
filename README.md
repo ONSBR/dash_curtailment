@@ -91,14 +91,15 @@ Para gerar um instalador de teste sem publicar, use **Actions → Build e Releas
 
 ## Documentação
 
-Documentação completa disponível em: [https://matheusvilella.github.io/curtailment-app-public](https://matheusvilella.github.io/curtailment-app-public)
+Documentação completa disponível em: 
+Tutorial de uso da ferramenta disponível em: [https://www.youtube.com/watch?v=5yjJGKlkzMI](https://www.youtube.com/watch?v=5yjJGKlkzMI)
 
 ## Licença
 
-Este projeto está licenciado sob a licença MIT.
+Este projeto está licenciado sob a licença Apache 2.0
 
 ---
 
 **Versão:** 1.0  
-**Data:** 01/09/2026  
+**Data:** 01/12/2026  
 **Desenvolvido por:** ONS - Operador Nacional do Sistema Elétrico
