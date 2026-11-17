@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Curtailment - Balanço de Demanda</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6; 
+            color: #333; 
+            display: flex;
+            min-height: 100vh;
+        }
+        nav {
+            width: 260px;
+            background: #f5f5f5;
+            padding: 20px;
+            border-right: 1px solid #ddd;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        nav h2 { font-size: 14px; color: #666; margin-bottom: 15px; text-transform: uppercase; }
+        nav ul { list-style: none; }
+        nav li { margin-bottom: 8px; }
+        nav a { 
+            color: #0066cc; 
+            text-decoration: none; 
+            font-size: 14px;
+            display: block;
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
+        nav a:hover { background: #e0e0e0; }
+        nav a.active { background: #0066cc; color: white; }
+        main { 
+            margin-left: 260px; 
+            padding: 40px 60px; 
+            max-width: 1000px;
+            flex: 1;
+        }
+        h1 { font-size: 28px; margin-bottom: 10px; color: #222; }
+        h2 { font-size: 20px; margin: 30px 0 15px; color: #333; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        h3 { font-size: 16px; margin: 20px 0 10px; color: #444; }
+        p { margin-bottom: 15px; }
+        ul, ol { margin: 15px 0 15px 25px; }
+        li { margin-bottom: 8px; }
+        table { border-collapse: collapse; margin: 20px 0; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 10px 12px; text-align: left; }
+        th { background: #f5f5f5; font-weight: 600; }
+        code { background: #f4f4f4; padding: 2px 6px; border-radius: 3px; font-size: 13px; }
+        pre { background: #f4f4f4; padding: 15px; border-radius: 5px; overflow-x: auto; margin: 15px 0; font-size: 13px; }
+        pre code { background: none; padding: 0; }
+        .version { color: #666; font-size: 14px; margin-bottom: 20px; }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        strong { font-weight: 600; }
+        a { color: #0066cc; }
+        hr { border: none; border-top: 1px solid #eee; margin: 30px 0; }
+        @media (max-width: 768px) {
+            nav { width: 100%; height: auto; position: relative; }
+            main { margin-left: 0; padding: 20px; }
+            body { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <h2>Documentação</h2>
+        <ul>
+            <li><a href="#inicio" class="active" onclick="showSection('inicio')">Início</a></li>
+            <li><a href="#metodologia" onclick="showSection('metodologia')">Metodologia</a></li>
+            <li><a href="#entrada" onclick="showSection('entrada')">Arquivos de Entrada</a></li>
+            <li><a href="#saida" onclick="showSection('saida')">Arquivos de Saída</a></li>
+            <li><a href="#interface" onclick="showSection('interface')">Interface</a></li>
+            <li><a href="#limitacoes" onclick="showSection('limitacoes')">Limitações</a></li>
+        </ul>
+        <h2 style="margin-top: 30px;">Links</h2>
+        <ul>
+            <li><a href="https://github.com/ONSBR/dash_curtailment" target="_blank">GitHub</a></li>
+            <li><a href="https://github.com/ONSBR/dash_curtailment/releases/latest" target="_blank">Download</a></li>
+        </ul>
+    </nav>
+    
+    <main>
+        <!-- INICIO -->
+        <div id="inicio" class="content-section active">
+            <h1>Curtailment - Ferramenta Prospectiva</h1>
+            <p class="version"><strong>Versão:</strong> 1.0 | <strong>Data:</strong> 01/09/2026</p>
+            
+            <p>Ferramenta para prospecção de curtailment de fontes renováveis e fontes distribuídas no Sistema Interligado Nacional (SIN).</p>
+            
+            <hr>
+            
+            <h2>Introdução</h2>
+            <p>A crescente participação de fontes renováveis variáveis, em especial usinas eólicas, fotovoltaicas e a micro e minigeração distribuída fotovoltaica, tem intensificado fenômenos operativos associados à redução de geração, usualmente denominados como curtailment.
+            <p>Em horários de baixa demanda, identifica-se excedente de geração mesmo após a redução da geração hidráulica e térmica para patamares mínimos. Para garantir o equilíbrio carga-geração, é necessário reduzir a geração das fontes eólicas e fotovoltaicas centralizadas, processo nomeado de curtailment (energético). O curtailment também pode ocorrer por restrições de confiabilidade da rede transmissão, tanto na configuração original (curtailment por confiabilidade) quanto na presença de indisponibilidades, externas à usina, de elementos da Rede Básica (curtailment por indisponibilidade externa).            
+            <p>Visando auxiliar estudos e análises acerca deste fenômeno, esta ferramenta foi desenvolvida para:</p>
+            <ul>
+                <li><strong>Prospectar</strong> o curtailment horário probabilístico para horizontes de médio prazo</li>
+                <li><strong>Categorizar</strong> o corte entre energético e por confiabilidade</li>
+                <li><strong>Quantificar</strong> o impacto por fonte (eólica, fotovoltaica e geração não supervisionada pelo ONS) e por subsistema</li>
+                <li><strong>Visualizar</strong> os resultados através de interface gráfica interativa</li>
+            </ul>
+            
+            <hr>
+            
+            <h2>Links Úteis</h2>
+            <ul>
+                <li><a href="https://github.com/ONSBR/dash_curtailment" target="_blank">Repositório GitHub</a></li>
+				<li><a href="https://www.ons.org.br/Paginas/faq_curtailment.aspx" target="_blank">FAQ Curtailment</a></li>
+                <li><a href="https://www2.aneel.gov.br/cedoc/ren20221030.pdf" target="_blank">REN ANEEL 1030/2022</a></li>
+                <li><a href="https://www2.aneel.gov.br/cedoc/ren20231073.pdf" target="_blank">REN ANEEL 1073/2023</a></li>
+            </ul>
+        </div>
+
+        <!-- METODOLOGIA -->
+        <div id="metodologia" class="content-section">
+            <h1>Metodologia</h1>
+            
+            <h2>Definição de Curtailment</h2>
+            <p>O curtailment é um termo que designa quando uma usina geradora de energia elétrica reduz sua geração e, na impossibilidade de estocar o recurso, verte energia primária (sol, vento, água) em função de um comando externo à própria usina. As condições mais comuns de curtailment acontecem quando há desequilíbrio carga-geração (sobrefrequência), quando há restrições de fluxo na rede de transmissão (controle de fluxo via Instrução Operativa – IO ou via recomendação de Sistema de Gestão de Intervenções – SGI), ou quando há alguma perturbação na rede que demanda atuação dos sistemas de proteção.            
+            <p>Com a crescente expansão da capacidade das fontes eólica e solar, principalmente no subsistema Nordeste, o corte de geração renovável se tornou frequente tanto pelo desequilíbrio carga-geração quanto pelas restrições de fluxo na rede básica.
+			<p>Com o objetivo de sistematizar esse processo, a ANEEL regulamentou a respeito do assunto na Resolução Normativa REN no 1.030/2022, com atualização na Resolução Normativa REN no 1.073 de 2023. O Artigo 14 da REN no 1.030/2022 classifica os tipos de curtailment:            <p>
+            <table>
+                <tr><th>Tipo</th><th>Descrição</th></tr>
+                <tr><td><strong>Energético</strong></td><td>Desequilíbrio entre carga e geração no sistema</td></tr>
+                <tr><td><strong>Confiabilidade</strong></td><td>Restrição de fluxo nos equipamentos da rede elétrica</td></tr>
+                <tr><td><strong>Indisponibilidade Externa</strong></td><td>Indisponibilidades em instalações externas às usinas</td></tr>
+            </table>
+            
+            <p>Esta ferramenta prospecciona e quantifica os tipos <strong>energético</strong> e <strong>confiabilidade</strong>, que ocorrem com a rede básica em configuração completa.</p>
+            
+            <hr>
+            
+            <h2>Cálculo do Curtailment Energético</h2>
+            <p>O curtailment energético ocorre quando há desequilíbrio entre carga e geração, ocasionando sobrefrequência, ou durante a etapa de programação diária, quando há mais geração disponível do que demanda mesmo após a minimização das fontes despacháveis.</p>
+            
+            <h3>Ordem de Atendimento à Demanda Durante o Curtailment Energético</h3>
+            <ol>
+                <li><strong>Geração fora da Rede Básica (não supervisionadas pelo ONS):</strong> micro e minigeração distribuída (MMGD), pequenas centrais hidroelétricas (PCHs), pequenas centrais termoelétricas (PCTs)</li>
+                <li><strong>Geração Despachável Mínima:</strong> hidroelétricas (UHEs) com geração miminizada e termoelétricas (UTEs) com geração inflexível</li>
+                <li><strong>Fontes Renováveis:</strong> eólicas (EOL) e fotovoltaicas (UFV) atendem a parcela restante</li>
+            </ol>
+            
+            <h3>Lógica de Corte</h3>
+            <pre><code><strong>Se [demanda_SIN] &lt; [geração_prevista(EOL, UFV, PCH, PCT, MMGD) + geração_mínima(UHE, UTE)]:</strong>
+	corte_energético = geração_prevista(EOL, UFV, PCH, PCT, MMGD) + geração_mínima(UHE, UTE) - demanda_SIN
+	Distribua proporcionalmente entre EOL e UFV por subsistema
+	<strong>Se [corte_energético] &gt; [geração_prevista(EOL, UFV)]:</strong>
+		corte_distribuição = corte_energético - geração_prevista(EOL, UFV)</code></pre>
+            
+            <p>Quando a previsão de geração EOL+UFV supera a demanda do sistema, o excedente é cortado <strong>proporcionalmente</strong> às expectativas de geração de cada fonte.</p>
+            <p>Caso esse corte de geração não seja suficiente para evitar o desequilíbrio carga-geração, é necessário um <strong>corte adicional</strong> na usinas fora da Rede Básica (distribuição).
+			
+            <hr>
+            
+            <h2>Cálculo do Curtailment por Confiabilidade</h2>
+            <p>O curtailment por confiabilidade ocorre quando há restrições de escoamento em uma determinada região elétrica (exportação de energia para outras regiões). A lógica deste tipo de corte ocorre de maneira similar ao energético, com a diferença de que os recursos são limitados pela demanda e pela capacidade de escoamento da rede elétrica.</p>
+            
+            <h3>Regiões Elétricas Avaliadas</h3>
+            <p>O estudo considera o limite de exportação da região <strong>Norte + Nordeste para o Sudeste/Centro-Oeste (NNE → SE/CO)</strong>, composto por:</p>
+            <ul>
+                <li>Bipolos do Xingu</li>
+                <li>FNS (Imperatriz-Sudeste/Centro-Oeste)</li>
+                <li>FNESE (Nordeste para Sudeste)</li>
+            </ul>
+			<p>Adicionalmente, estudo considera o limite de exportação da região <strong>Nordeste (ExpNE)</strong>, composto por:</p>
+            <ul>
+                <li>FNEN (Nordeste para Imperatriz)</li>
+                <li>FNESE (Nordeste para Sudeste)</li>
+            </ul>
+            
+            <h3>Lógica de Corte</h3>
+            <pre><code>capacidade_máxima_região = demanda_região + limite_transmissão_região
+	<strong>Se [capacidade_máxima_região] &lt; [geração_prevista_região(EOL, UFV, PCH, PCT, MMGD) + geração_mínima_região(UHE, UTE)]:</strong>
+	corte_eletrico_região = geração_prevista_região(EOL, UFV, PCH, PCT, MMGD) + geração_mínima_região(UHE, UTE) - capacidade_máxima_região
+	Distribua proporcionalmente entre EOL e UFV por subsistema da região
+	<strong>Se [corte_eletrico_região] &gt; [geração_prevista_região(EOL, UFV)]:</strong>
+		corte_distribuição_região = corte_eletrico_região - geração_prevista_região(EOL, UFV)</code></pre>
+			
+			<p>De modo similar ao corte energético, pode ser necessário um <strong>corte adicional</strong> na usinas fora da Rede Básica (distribuição).</p>
+
+            <hr>
+            
+            <h2>Categorização do Curtailment</h2>
+            <p>Os tipos de curtailment descritos anteriormente podem ocorrer simultaneamente. Neste caso, o corte é categorizado e quantificado em uma análise top-bottom: o curtailment <strong>energético</strong> é quantificado com prioridade em relação ao curtailment por confiabilidade.</p>
+            <p>Assim, inicialmente é identificada qual é a região elétrica que necessita de maior corte por restrição elétrica, denominada por <strong>R</strong>.</p>
+            
+            <h3>Caso 1: Corte Energético Dominante</h3>
+            <p>Quando o corte energético previamente distribuído para a região R é <strong>maior</strong> que o corte por confiabilidade:</p>
+            <table>
+                <tr><th>Variável</th><th>Valor</th></tr>
+                <tr><td>Curtailment Total</td><td>Energético SIN</td></tr>
+                <tr><td>Curtailment Confiabilidade</td><td>0</td></tr>
+                <tr><td>Curtailment Energético</td><td>Energético SIN</td></tr>
+            </table>
+            
+            <h3>Caso 2: Corte por Confiabilidade Dominante</h3>
+            <p>Quando o corte por confiabilidade da região R é <strong>maior</strong> que o corte energético distribuído para a região R:</p>
+            <table>
+                <tr><th>Variável</th><th>Valor</th></tr>
+                <tr><td>Curtailment Total</td><td>máx(Confiabilidade R, Energético SIN)</td></tr>
+                <tr><td>Curtailment Confiabilidade</td><td>Conf. R - Energ. R</td></tr>
+                <tr><td>Curtailment Energético</td><td>máx(Confiabilidade R, Energético SIN) - (Conf. R - Energ. R)</td></tr>
+            </table>
+            
+            <hr>
+            
+            <h2>Completar o Atendimento à Demanda</h2>
+            <p>Após o cálculo do curtailment, é realizado o fechamento do atendimento da demanda a partir de geração despachável e déficit, caso necessário:</p>
+            <ol>
+                <li><strong>Geração Hidráulica Adicional</strong>
+                    <ul>
+                        <li>Distribui proporcionalmente entre subsistemas até o limite de geração (informado pelo usuário)</li>
+                        <li>Respeita os limites de transmissão ExpNE e NNE → SE/CO</li>
+                    </ul>
+                </li>
+                <li><strong>Geração Térmica Adicional</strong>
+                    <ul>
+                        <li>Distribui proporcionalmente entre subsistemas até o limite de geração (informado pelo usuário)</li>
+                        <li>Respeita os limites de transmissão ExpNE e NNE → SE/CO</li>
+                    </ul>
+                </li>
+                <li><strong>Déficit</strong> (se houver)
+                    <ul>
+                        <li>Registrado quando a demanda não pode ser atendida integralmente</li>
+                    </ul>
+                </li>
+            </ol>
+            
+            <hr>
+            
+            <h2>Análise Probabilística</h2>
+            <p>A ferramenta permite a análise probabilística para todas as 24 horas de um dia para um determinado horizonte mensal de estudo, através da combinação de diversos cenários informados pelo usuário.
+			<p>A ferramenta calcula os cenários de forma independente e gera estatísticas horárias, mensais e anuais para essas combinações, além de disponibilizar a visualização desses dados.
+			
+            <h3>Discretização Temporal</h3>
+            <p>A ferramenta considera que os dados serão inseridos para as 24 horas de um dia para um determinado horizonte mensal.
+			<p>Assim, os dados calculados podem ser segregados por hora, mês e ano.
+            
+            <h3>Cenários de Entrada</h3>
+			<p>Os insumos serão agrupados da seguinte maneira:
+            <table>
+                <tr><th>Agrupamento</th><th>Nomenclatura</th></tr>
+                <tr><td><strong>Demanda</strong></td><td>'A' Perfis de 24 horas por mês</td></tr>
+                <tr><td><strong>EOL + UFV + PCH + PCT</strong></td><td>'B' Perfis de 24 horas por mês</td></tr>
+                <tr><td><strong>MMGD</strong></td><td>'C' Perfis de 24 horas por mês</td></tr>
+                <tr><td><strong>UHE + UTE</strong></td><td>'D' Perfis de 24 horas por mês</td></tr>
+                <tr><td><strong>Limites ExpNE e NNE→SE/CO</strong></td><td>'E' Perfis de 24 horas por mês</td></tr>
+            </table>
+			<p>Assim, cada agrupamento da tabela acima considera um cenário conjunto dos elementos. Por exemplo, as fontes despacháveis (UHE e UTE) formam o agrupamento 'D' de cenários conjuntos que serão combinados com cenários dos demais agrupamentos.
+			<p>Ademais, os cenários informados para os agrupamentos possuem discretização mensal e devem conter dados para as 24 horas do dia e uma probabilidade de ocorrência. 
+			
+            <h3>Combinação</h3>
+            <p>Os cenários dos agrupamentos são combinados de forma <strong>independente</strong>. Como cada cenário tem uma probabilidade associada, as combinações também o terão, permitindo calcular:</p>
+            <ul>
+                <li>Média horária ponderada do curtailment de um determinado mês por tipo, por fonte e por subsistema</li>
+                <li>Média ponderada do curtailment de todas as horas um determinado mês por tipo, por fonte e por subsistema</li>
+                <li>Curvas de permanência do curtailment por mês por tipo, por fonte e por subsistema</li>
+                <li>Curvas de permanência do curtailment por ano por tipo, por fonte e por subsistema</li>
+            </ul>
+            
+        </div>
+
+        <!-- ENTRADA -->
+        <div id="entrada" class="content-section">
+            <h1>Arquivos de Entrada</h1>
+            <p>Os arquivos de entrada devem ser colocados na pasta <code>input/</code> em formato CSV.</p>
+            
+            <hr>
+            
+            <h2>Visão Geral</h2>
+            <table>
+                <tr><th>Arquivo</th><th>Obrigatório</th><th>Descrição</th></tr>
+                <tr><td><code>carga.csv</code></td><td>Sim</td><td>Perfis de 24 horas de demanda para os 4 subsistemas por mês</td></tr>
+                <tr><td><code>gersim.csv</code></td><td>Sim</td><td>Perfis máximos e mínimos de 24 horas de geração hidroelétrica (UHE) e termoelétrica (UTE) para os 4 subsistemas por mês</td></tr>
+                <tr><td><code>gerns.csv</code></td><td>Sim</td><td>Perfis máximos e mínimos de 24 horas de geração EOL, UFV, PCH, PCT para os 4 subsistemas por mês</td></tr>
+                <tr><td><code>mmgd.csv</code></td><td>Sim</td><td>Perfis máximos e mínimos de 24 horas de geração MMGD para os 4 subsistemas por mês</td></tr>
+                <tr><td><code>limites.csv</code></td><td>Sim</td><td>Perfis de 24 horas de restrições de intercâmbio ExpNE e NNE → SE/CO por mês</td></tr>
+            </table>
+            
+            <hr>
+            
+            <h2>carga.csv</h2>
+            <p>Perfis de 24 horas de demanda para os 4 subsistemas por mês.</p>
+			<p>Cada perfil inserido é considerado como um cenário a ser combinado com cenários dos demais agrupamentos.</p>
+            <p>Múltiplos perfis de carga não são obrigatórios, cabendo ao usuário colocar quantos perfis achar necessário.</p>
+            
+            <h3>Colunas</h3>
+            <table>
+                <tr><th>Coluna</th><th>Tipo</th><th>Descrição</th></tr>
+                <tr><td><code>CASO</code></td><td>string</td><td>Identificador do caso</td></tr>
+                <tr><td><code>DATA</code></td><td>datetime</td><td>Data de referência</td></tr>
+                <tr><td><code>ANO</code></td><td>int</td><td>Ano</td></tr>
+                <tr><td><code>MES</code></td><td>int</td><td>Mês (1-12)</td></tr>
+                <tr><td><code>HORA</code></td><td>int</td><td>Hora (0-23)</td></tr>
+                <tr><td><code>SUBSISTEMA</code></td><td>string</td><td>Nome do subsistema (SECO, S, NE, N)</td></tr>
+                <tr><td><code>CODSUBS</code></td><td>int</td><td>Código do subsistema (1=SE/CO, 2=S, 3=NE, 4=N)</td></tr>
+                <tr><td><code>PERFIL</code></td><td>string</td><td>Tipo de perfil de carga</td></tr>
+                <tr><td><code>OCORRENCIA_CENARIO</code></td><td>float</td><td>Frequência de ocorrência (0-1)</td></tr>
+                <tr><td><code>VALOR</code></td><td>float</td><td>Demanda em MW</td></tr>
+                <tr><td><code>PATAMAR</code></td><td>int</td><td>Patamar de carga</td></tr>
+            </table>
+            
+            <h3>Perfis de Carga (Exemplo)</h3>
+            <table>
+                <tr><th>Perfil</th><th>Descrição</th></tr>
+                <tr><td><code>Sabado</code></td><td>Perfil típico de sábados</td></tr>
+                <tr><td><code>Domingo</code></td><td>Perfil típico de domingos e feriados</td></tr>
+                <tr><td><code>DemandaMaxima</code></td><td>Dia de demanda máxima do mês</td></tr>
+                <tr><td><code>Alta</code></td><td>Dia útil - alta probabilidade</td></tr>
+                <tr><td><code>Media</code></td><td>Dia útil - média probabilidade</td></tr>
+                <tr><td><code>Baixa</code></td><td>Dia útil - baixa probabilidade</td></tr>
+            </table>
+            
+            <h3>Conteúdo do Arquivo (Exemplo)</h3>
+            <pre><code>CASO,DATA,ANO,MES,HORA,SUBSISTEMA,CODSUBS,PERFIL,OCORRENCIA_CENARIO,VALOR,PATAMAR
+PEN-2026,2026-05-01 00:00:00,2026,5,0,SECO,1,Alta,0.429,41100.97,2
+PEN-2026,2026-05-01 00:00:00,2026,5,0,SECO,1,Baixa,0.077,38639.74,2</code></pre>
+
+            <hr>
+            
+            <h2>gersim.csv</h2>
+            <p>Perfis máximos e mínimos de 24 horas de geração hidroelétrica (UHE) e termoelétrica (UTE) para os 4 subsistemas por mês.</p>
+			<p>Cada perfil inserido é considerado como um cenário a ser combinado com cenários dos demais agrupamentos.</p>
+            <p>Múltiplos perfis de geração não são obrigatórios, cabendo ao usuário colocar quantos perfis achar necessário.</p>
+            
+            <h3>Colunas</h3>
+            <table>
+                <tr><th>Coluna</th><th>Tipo</th><th>Descrição</th></tr>
+                <tr><td><code>CASO</code></td><td>string</td><td>Identificador do caso</td></tr>
+                <tr><td><code>DATA</code></td><td>datetime</td><td>Data de referência</td></tr>
+                <tr><td><code>ANO</code></td><td>int</td><td>Ano</td></tr>
+                <tr><td><code>MES</code></td><td>int</td><td>Mês (1-12)</td></tr>
+                <tr><td><code>HORA</code></td><td>int</td><td>Hora (0-23)</td></tr>
+                <tr><td><code>SUBSISTEMA</code></td><td>string</td><td>Nome do subsistema</td></tr>
+                <tr><td><code>CODSUBS</code></td><td>int</td><td>Código do subsistema</td></tr>
+                <tr><td><code>CENARIO</code></td><td>string</td><td>Identificador do cenário</td></tr>
+                <tr><td><code>FONTE</code></td><td>string</td><td>Tipo de fonte (UHE, UTE)</td></tr>
+                <tr><td><code>Geracao_Min</code></td><td>float</td><td>Geração mínima em MW</td></tr>
+                <tr><td><code>Geracao_Max</code></td><td>float</td><td>Geração máxima em MW</td></tr>
+                <tr><td><code>OCORRENCIA_CENARIO</code></td><td>float</td><td>Probabilidade do cenário (opcional, 0-1)</td></tr>
+            </table>
+            
+            <h3>Conteúdo do Arquivo (Exemplo)</h3>
+            <pre><code>CASO,DATA,ANO,MES,HORA,SUBSISTEMA,CODSUBS,CENARIO,FONTE,Geracao_Min,Geracao_Max
+PEN-2026,2026-05-01 00:00:00,2026,5,0,SECO,1,PEN-2026,UTE,2029.05,8618.94
+PEN-2026,2026-05-01 00:00:00,2026,5,0,SECO,1,PEN-2026,UHE,14503.91,48126.95</code></pre>
+            
+            <hr>
+            
+            <h2>gerns.csv</h2>
+            <p>Perfis máximos e mínimos de 24 horas de geração EOL, UFV, PCH, PCT para os 4 subsistemas por mês.</p>
+			<p>Cada perfil inserido é considerado como um cenário a ser combinado com cenários dos demais agrupamentos.</p>
+            <p>Múltiplos perfis de geração não são obrigatórios, cabendo ao usuário colocar quantos perfis achar necessário.</p>
+            
+            <h3>Colunas</h3>
+            <table>
+                <tr><th>Coluna</th><th>Tipo</th><th>Descrição</th></tr>
+                <tr><td><code>CASO</code></td><td>string</td><td>Identificador do caso</td></tr>
+                <tr><td><code>DATA</code></td><td>datetime</td><td>Data de referência</td></tr>
+                <tr><td><code>ANO</code></td><td>int</td><td>Ano</td></tr>
+                <tr><td><code>MES</code></td><td>int</td><td>Mês (1-12)</td></tr>
+                <tr><td><code>HORA</code></td><td>int</td><td>Hora (0-23)</td></tr>
+                <tr><td><code>SUBSISTEMA</code></td><td>string</td><td>Nome do subsistema</td></tr>
+                <tr><td><code>CODSUBS</code></td><td>int</td><td>Código do subsistema</td></tr>
+                <tr><td><code>CENARIO</code></td><td>int/string</td><td>Identificador do cenário (1, 2, 3, ..., 31)</td></tr>
+                <tr><td><code>FONTE</code></td><td>string</td><td>Tipo de fonte (EOL, UFV, PCH, PCT)</td></tr>
+                <tr><td><code>Geracao_Min</code></td><td>float</td><td>Geração mínima em MW (Geração Tipo III; 0 por padrão)</td></tr>
+                <tr><td><code>Geracao_Max</code></td><td>float</td><td>Geração máxima em MW</td></tr>
+                <tr><td><code>OCORRENCIA_CENARIO</code></td><td>float</td><td>Probabilidade do cenário (opcional, 0-1)</td></tr>
+            </table>
+            
+            <h3>Fontes</h3>
+            <table>
+                <tr><th>Fonte</th><th>Descrição</th><th>Pode sofrer curtailment</th></tr>
+                <tr><td><code>EOL</code></td><td>Eólica centralizada</td><td>Sim</td></tr>
+                <tr><td><code>UFV</code></td><td>Fotovoltaica centralizada</td><td>Sim</td></tr>
+                <tr><td><code>PCH</code></td><td>Pequena Central Hidrelétrica</td><td>Não</td></tr>
+                <tr><td><code>PCT</code></td><td>Pequena Central Térmica</td><td>Não</td></tr>
+            </table>
+            <p>O estudo considera que PCH/PCT não participam do rateio de curtailment.</p>
+            
+            <h3>Conteúdo do Arquivo (Exemplo)</h3>
+            <pre><code>CASO,DATA,ANO,MES,HORA,SUBSISTEMA,CODSUBS,CENARIO,FONTE,Geracao_Min,Geracao_Max
+PEN-2026,2026-05-01 00:00:00,2026,5,0,SE/CO,1,1,EOL,0,289.05
+PEN-2026,2026-05-01 00:00:00,2026,5,0,NE,3,1,UFV,0,1523.40</code></pre>
+
+            <hr>
+            
+            <h2>mmgd.csv</h2>
+            <p>Perfis máximos e mínimos de 24 horas de geração MMGD para os 4 subsistemas por mês.</p>
+			<p>Cada perfil inserido é considerado como um cenário a ser combinado com cenários dos demais agrupamentos.</p>
+            <p>Múltiplos perfis de geração não são obrigatórios, cabendo ao usuário colocar quantos perfis achar necessário.</p>
+            
+            <h3>Colunas</h3>
+            <table>
+                <tr><th>Coluna</th><th>Tipo</th><th>Descrição</th></tr>
+                <tr><td><code>CASO</code></td><td>string</td><td>Identificador do caso</td></tr>
+                <tr><td><code>DATA</code></td><td>datetime</td><td>Data de referência</td></tr>
+                <tr><td><code>ANO</code></td><td>int</td><td>Ano</td></tr>
+                <tr><td><code>MES</code></td><td>int</td><td>Mês (1-12)</td></tr>
+                <tr><td><code>HORA</code></td><td>int</td><td>Hora (0-23)</td></tr>
+                <tr><td><code>SUBSISTEMA</code></td><td>string</td><td>Nome do subsistema</td></tr>
+                <tr><td><code>CODSUBS</code></td><td>int</td><td>Código do subsistema</td></tr>
+                <tr><td><code>CENARIO</code></td><td>string</td><td>Identificador do cenário (ex: 4MD)</td></tr>
+                <tr><td><code>FONTE</code></td><td>string</td><td>Tipo de fonte (MMGD)</td></tr>
+                <tr><td><code>Geracao_Min</code></td><td>float</td><td>Geração mínima em MW</td></tr>
+                <tr><td><code>Geracao_Max</code></td><td>float</td><td>Geração máxima em MW</td></tr>
+                <tr><td><code>OCORRENCIA_CENARIO</code></td><td>float</td><td>Probabilidade do cenário (opcional, 0-1)</td></tr>
+            </table>
+            
+            <p><strong>Observação:</strong> O estudo padrão considera <code>Geracao_Min = Geracao_Max</code>, indicando que a MMGD não participa do rateio de curtailment.</p>
+            
+            <h3>Conteúdo do Arquivo (Exemplo)</h3>
+            <pre><code>CASO,DATA,ANO,MES,HORA,SUBSISTEMA,CODSUBS,CENARIO,FONTE,Geracao_Min,Geracao_Max
+PEN-2026,2026-05-01 00:00:00,2026,5,0,Sudeste,1,4MD,MMGD,120.1,120.1</code></pre>
+            
+            <hr>
+            
+            <h2>limites.csv</h2>
+            <p>Perfis de 24 horas de restrições de intercâmbio ExpNE e NNE → SE/CO por mês.</p>
+            <p>ATENÇÃO: a ferramenta permite apenas a modelagem desses dois limites.</p>
+            
+            <h3>Colunas</h3>
+            <table>
+                <tr><th>Coluna</th><th>Tipo</th><th>Descrição</th></tr>
+                <tr><td><code>CASO</code></td><td>string</td><td>Identificador do caso</td></tr>
+                <tr><td><code>codigo_limite</code></td><td>int</td><td>Código do agrupamento de intercâmbio</td></tr>
+                <tr><td><code>NOME_LIMITE</code></td><td>string</td><td>Nome do limite</td></tr>
+                <tr><td><code>DATA</code></td><td>date</td><td>Data de referência</td></tr>
+                <tr><td><code>ANO</code></td><td>int</td><td>Ano</td></tr>
+                <tr><td><code>MES</code></td><td>int</td><td>Mês (1-12)</td></tr>
+                <tr><td><code>HORA</code></td><td>int</td><td>Hora (0-23)</td></tr>
+                <tr><td><code>PATAMAR</code></td><td>int</td><td>Patamar de carga</td></tr>
+                <tr><td><code>VALOR</code></td><td>float</td><td>Limite de fluxo em MW</td></tr>
+                <tr><td><code>SUBSISTEMA_DE1</code>, <code>SUBSISTEMA_PARA1</code>, <code>SUBSISTEMA_DE2</code>, <code>SUBSISTEMA_PARA2</code></td><td>int</td><td>Componentes do fluxo que identificam o limite</td></tr>
+            </table>
+            
+            <h3>Limite Utilizado</h3>
+            <p>A ferramenta permite o cadastramento de apenas das restrições de intercâmbio ExpNE e NNE → SE/CO, que são, atualmente, os únicos a gerarem curtailment por confiabilidade.</p>
+            
+            <h3>Conteúdo do Arquivo (Exemplo)</h3>
+            <pre><code>CASO,codigo_limite,NOME_LIMITE,DATA,ANO,MES,HORA,PATAMAR,VALOR,...
+PEN-2026,14,Agrint 14,2026-05-01,2026,5,0,2,16407,3,1,4,1</code></pre>
+            
+            <hr>
+            
+            <h2>Templates</h2>
+            <p>Arquivos de exemplo com as colunas estão disponíveis na pasta <code>template/</code> para referência.</p>
+        </div>
+
+        <!-- SAIDA -->
+        <div id="saida" class="content-section">
+            <h1>Arquivos de Saída</h1>
+            <p>Os resultados são gerados em formato <strong>Parquet</strong> com estrutura hierárquica otimizada para consultas via DuckDB.</p>
+            
+            <hr>
+            
+            <h2>Estrutura de Pastas</h2>
+            <pre><code>output/
+├── curtailment_SIN.parquet
+├── curtailment_SUDESTE.parquet
+├── curtailment_SUL.parquet
+├── curtailment_NORDESTE.parquet
+├── curtailment_NORTE.parquet
+│
+├── SIN/
+│   ├── diagnosticos_balanco.parquet
+│   ├── diagnosticos_balanco_hora.parquet
+│   ├── 2027/
+│   │   ├── cortes_mensais.parquet
+│   │   ├── curva_permanencia_anual.parquet
+│   │   ├── 01/
+│   │   │   ├── curtailment.parquet
+│   │   │   ├── balanco.parquet
+│   │   │   ├── cortes_por_hora.parquet
+│   │   │   ├── cortes_por_hora_perfil.parquet
+│   │   │   └── curva_permanencia_mensal.parquet
+│   │   ├── 02/
+│   │   │   └── ...
+│   │   └── ...
+│   ├── 2028/
+│   │   └── ...
+│   └── ...
+│
+├── SUDESTE/
+│   └── (mesma estrutura)
+├── SUL/
+│   └── (mesma estrutura)
+├── NORDESTE/
+│   └── (mesma estrutura)
+└── NORTE/
+    └── (mesma estrutura)</code></pre>
+            
+            <hr>
+            
+            <h2>Descrição dos Arquivos</h2>
+            
+            <h3>Nível Raiz</h3>
+            <table>
+                <tr><th>Arquivo</th><th>Descrição</th></tr>
+                <tr><td><code>curtailment_{SUBSISTEMA}.parquet</code></td><td>Dados brutos de curtailment por subsistema (todas as combinações de cenários)</td></tr>
+                <tr><td><code>diagnosticos_balanco.parquet</code></td><td>Indicadores consolidados de balanço do subsistema</td></tr>
+                <tr><td><code>diagnosticos_balanco_hora.parquet</code></td><td>Indicadores de balanço por hora média do subsistema</td></tr>
+            </table>
+            
+            <h3>Nível Ano</h3>
+            <table>
+                <tr><th>Arquivo</th><th>Descrição</th></tr>
+                <tr><td><code>cortes_mensais.parquet</code></td><td>Cortes agregados mensais para o ano (em MWmed)</td></tr>
+                <tr><td><code>curva_permanencia_anual.parquet</code></td><td>Curva de permanência com percentis anuais</td></tr>
+            </table>
+            
+            <h3>Nível Mês</h3>
+            <table>
+                <tr><th>Arquivo</th><th>Descrição</th></tr>
+                <tr><td><code>curtailment.parquet</code></td><td>Dados detalhados de curtailment do mês</td></tr>
+                <tr><td><code>balanco.parquet</code></td><td>Balanço horário por cenário e perfil de carga</td></tr>
+                <tr><td><code>cortes_por_hora.parquet</code></td><td>Cortes médios por hora (ponderados)</td></tr>
+                <tr><td><code>cortes_por_hora_perfil.parquet</code></td><td>Cortes médios por hora e por perfil de carga</td></tr>
+                <tr><td><code>curva_permanencia_mensal.parquet</code></td><td>Curva de permanência com percentis mensais</td></tr>
+            </table>
+
+            <hr>
+            
+            <h2>Schema dos Arquivos</h2>
+            
+            <h3>curtailment.parquet (detalhado)</h3>
+            <table>
+                <tr><th>Coluna</th><th>Tipo</th><th>Descrição</th></tr>
+                <tr><td><code>ANO</code></td><td>int</td><td>Ano</td></tr>
+                <tr><td><code>MES</code></td><td>int</td><td>Mês</td></tr>
+                <tr><td><code>HORA</code></td><td>int</td><td>Hora (0-23)</td></tr>
+                <tr><td><code>SUBSISTEMA</code></td><td>string</td><td>Subsistema</td></tr>
+                <tr><td><code>CENARIO</code></td><td>int</td><td>Cenário de geração renovável</td></tr>
+                <tr><td><code>PERFIL</code></td><td>string</td><td>Perfil de carga</td></tr>
+                <tr><td><code>CORTE_TOTAL</code></td><td>float</td><td>Curtailment total em MW</td></tr>
+                <tr><td><code>CORTE_ENERGETICO</code></td><td>float</td><td>Curtailment energético em MW</td></tr>
+                <tr><td><code>CORTE_CONFIABILIDADE</code></td><td>float</td><td>Curtailment por confiabilidade em MW</td></tr>
+                <tr><td><code>CORTE_EOL</code></td><td>float</td><td>Curtailment eólico em MW</td></tr>
+                <tr><td><code>CORTE_UFV</code></td><td>float</td><td>Curtailment fotovoltaico em MW</td></tr>
+                <tr><td><code>PROBABILIDADE</code></td><td>float</td><td>Probabilidade do cenário</td></tr>
+            </table>
+            
+            <h3>curva_permanencia_*.parquet</h3>
+            <table>
+                <tr><th>Coluna</th><th>Tipo</th><th>Descrição</th></tr>
+                <tr><td><code>VARIAVEL</code></td><td>string</td><td>Variável (CORTE_TOTAL, CORTE_ENERGETICO, CORTE_CONFIABILIDADE)</td></tr>
+                <tr><td><code>PERCENTUAL</code></td><td>float</td><td>Percentual de excedência (0-100)</td></tr>
+                <tr><td><code>VALOR</code></td><td>float</td><td>Valor em MW</td></tr>
+            </table>
+            
+            <hr>
+            
+            <h2>Consultas com DuckDB</h2>
+            
+            <h3>Carregar dados de um subsistema</h3>
+            <pre><code>import duckdb
+
+# Carregar todos os meses de 2027 do SIN
+df = duckdb.query("""
+    SELECT * FROM read_parquet('output/SIN/2027/*/curtailment.parquet')
+""").df()</code></pre>
+            
+            <h3>Agregar cortes mensais</h3>
+            <pre><code>df = duckdb.query("""
+    SELECT 
+        ANO,
+        MES,
+        SUM(CORTE_TOTAL * PROBABILIDADE) as CORTE_MEDIO
+    FROM read_parquet('output/SIN/2027/*/curtailment.parquet')
+    GROUP BY ANO, MES
+    ORDER BY ANO, MES
+""").df()</code></pre>
+            
+            <h3>Curva de permanência por ano</h3>
+            <pre><code>df = duckdb.query("""
+    SELECT * 
+    FROM read_parquet('output/SIN/2027/curva_permanencia_anual.parquet')
+    WHERE VARIAVEL = 'CORTE_TOTAL'
+    ORDER BY PERCENTUAL
+""").df()</code></pre>
+            
+            <h3>Filtrar por perfil de carga</h3>
+            <pre><code>df = duckdb.query("""
+    SELECT * 
+    FROM read_parquet('output/SIN/2027/01/cortes_por_hora_perfil.parquet')
+    WHERE PERFIL = 'Domingo'
+""").df()</code></pre>
+            
+            <hr>
+            
+            <h2>Tamanho Estimado</h2>
+            <p>Para um horizonte típico de 4 anos (48 meses) e 5 subsistemas:</p>
+            <table>
+                <tr><th>Componente</th><th>Quantidade</th><th>Tamanho Estimado</th></tr>
+                <tr><td>Arquivos Parquet</td><td>~1.500</td><td>50-100 MB</td></tr>
+                <tr><td>Cenários por mês</td><td>31 × 6 = 186</td><td>-</td></tr>
+                <tr><td>Horas por cenário</td><td>24</td><td>-</td></tr>
+                <tr><td><strong>Total de registros</strong></td><td>~20 milhões</td><td>-</td></tr>
+            </table>
+            <p>O formato Parquet com compressão oferece excelente performance de leitura para análises interativas.</p>
+        </div>
+
+        <!-- INTERFACE -->
+        <div id="interface" class="content-section">
+            <h1>Interface</h1>
+            <p>A aplicação possui uma interface gráfica desenvolvida em <strong>Streamlit</strong> para facilitar o uso.</p>
+            
+            <hr>
+            
+            <h2>Visão Geral</h2>
+            <p>A interface é dividida em seções:</p>
+            <ol>
+                <li><strong>Entrada de Dados</strong> - Upload e visualização dos arquivos de entrada</li>
+                <li><strong>Processamento</strong> - Execução do algoritmo de curtailment</li>
+                <li><strong>Resultados</strong> - Visualização e download das saídas</li>
+            </ol>
+            
+            <hr>
+            
+            <h2>Entrada de Dados</h2>
+            
+            <h3>Upload de Arquivos</h3>
+            <p>Os arquivos podem ser carregados de duas formas:</p>
+            <ol>
+                <li><strong>Automático:</strong> Coloque os CSVs na pasta <code>input/</code> antes de iniciar a aplicação</li>
+                <li><strong>Upload:</strong> Use o componente de upload na interface</li>
+            </ol>
+            
+            <h3>Preview dos Dados</h3>
+            <p>Testes de compatibilidade entre as entradas são feitos garantindo que não falte dados para determinada hora/mês/ano.</p>
+            <p>Após carregar os arquivos, a interface exibe:</p>
+            <ul>
+                <li>Quantidade de registros por arquivo</li>
+                <li>Período coberto (anos e meses)</li>
+                <li>Subsistemas identificados</li>
+                <li>Gráficos de validação</li>
+            </ul>
+            
+            <hr>
+            
+            <h2>Processamento</h2>
+            
+            <h3>Execução</h3>
+            <ol>
+                <li>Verifique se todos os 5 arquivos de entrada foram carregados</li>
+                <li>Clique em <strong>"Executar Algoritmo de Curtailment"</strong></li>
+                <li>Acompanhe o progresso pelas 15 etapas exibidas</li>
+            </ol>
+            
+            <h3>Etapas do Processamento</h3>
+            <table>
+                <tr><th>Etapa</th><th>Descrição</th></tr>
+                <tr><td>1</td><td>Inicialização</td></tr>
+                <tr><td>2</td><td>Leitura dos arquivos de entrada</td></tr>
+                <tr><td>3</td><td>Validação dos dados</td></tr>
+                <tr><td>4-6</td><td>Preparação dos cenários</td></tr>
+                <tr><td>7-9</td><td>Cálculo do balanço energético</td></tr>
+                <tr><td>10-11</td><td>Cálculo do curtailment</td></tr>
+                <tr><td>12-13</td><td>Categorização (energético/confiabilidade)</td></tr>
+                <tr><td>14</td><td>Geração dos arquivos de saída</td></tr>
+                <tr><td>15</td><td>Finalização</td></tr>
+            </table>
+            
+            <h3>Métricas</h3>
+            <p>Ao final do processamento, são exibidos:</p>
+            <ul>
+                <li>Arquivos gerados (quantidade)</li>
+                <li>Tamanho total (MB)</li>
+            </ul>
+
+            <hr>
+            
+            <h2>Resultados</h2>
+            
+            <h3>Abas de Visualização</h3>
+            <table>
+                <tr><th>Aba</th><th>Conteúdo</th></tr>
+                <tr><td><strong>Cortes Mensais</strong></td><td>Gráfico de barras com curtailment mensal por tipo</td></tr>
+                <tr><td><strong>Cortes por Hora</strong></td><td>Gráfico de linha com perfil horário médio</td></tr>
+                <tr><td><strong>Curva de Permanência Anual</strong></td><td>Distribuição de probabilidade anual</td></tr>
+                <tr><td><strong>Curva de Permanência Mensal</strong></td><td>Distribuição de probabilidade por mês</td></tr>
+            </table>
+            
+            <h3>Filtros Disponíveis</h3>
+            <ul>
+                <li><strong>Subsistema:</strong> SIN, SUDESTE, SUL, NORDESTE, NORTE</li>
+                <li><strong>Ano:</strong> Anos do horizonte</li>
+                <li><strong>Mês:</strong> Meses específicos (onde aplicável)</li>
+                <li><strong>Variável:</strong> CORTE_TOTAL, CORTE_ENERGETICO, CORTE_CONFIABILIDADE</li>
+            </ul>
+            
+            <h3>Download de Arquivos</h3>
+            <p>Cada seção possui botões para download dos arquivos Parquet correspondentes.</p>
+            
+            <hr>
+            
+            <h2>Limpar Resultados</h2>
+            <p>Para executar um novo caso:</p>
+            <ol>
+                <li>Navegue até o final da seção de resultados</li>
+                <li>Clique em <strong>"Limpar Resultados"</strong></li>
+                <li>A interface retorna à tela de entrada de dados</li>
+            </ol>
+            
+            <hr>
+            
+            <h2>Dicas de Uso</h2>
+            <ol>
+                <li><strong>Primeiro uso:</strong> Execute com os dados de exemplo para familiarizar-se com a interface</li>
+                <li><strong>Validação:</strong> Sempre verifique os previews antes de executar</li>
+                <li><strong>Performance:</strong> Para muitos cenários, o processamento pode levar alguns minutos a depender da máquina que está sendo rodada</li>
+                <li><strong>Download:</strong> Baixe os Parquets para análises avançadas em Python/DuckDB</li>
+            </ol>
+        </div>
+
+        <!-- LIMITACOES -->
+        <div id="limitacoes" class="content-section">
+            <h1>Limitações</h1>
+            <p>Esta seção descreve as limitações conhecidas da ferramenta e considerações para seu uso.</p>
+            
+            <hr>
+            
+            <h2>Escopo Metodológico</h2>
+            
+            <h3>Modelagem do SIN</h3>
+            <p>A ferramenta permite a modelagem apenas da seguinte maneira:</p>
+            <ul>
+                <li><strong>Subsistemas:</strong> os 4 subsistemas modelados no Programa Mensal de Operação (Norte, Sul, Nordeste e Sudeste/Centro-Oeste)</li>
+                <li><strong>Limites de Intercâmbio:</strong> limites de exportação total do Nordeste (ExpNE) e de exportação total do Norte e Nordeste para o Sudeste/Centro-Oeste (NNE → SE/CO), em cenários únicos</li>
+            </ul>
+            
+            <h3>Tipos de Curtailment</h3>
+            <p>A ferramenta calcula apenas:</p>
+            <ul>
+                <li><strong>Curtailment Energético:</strong> desequilíbrio carga-geração no SIN</li>
+                <li><strong>Curtailment por Confiabilidade:</strong> limites de escoamento ExpNE e NNE → SE/CO</li>
+            </ul>
+            
+            <p><strong>Não são considerados:</strong></p>
+            <ul>
+                <li>Curtailment por indisponibilidade externa (contingências na rede)</li>
+                <li>Restrições internas aos subsistemas</li>
+                <li>Restrições de rampa das fontes despacháveis</li>
+                <li>Unit commitment térmico e hidráulico detalhados</li>
+            </ul>
+            
+            <h3>Fontes Específicas que Sofrem Curtailment</h3>
+            <p>Apenas <strong>EOL</strong> e <strong>UFV</strong> centralizadas participam  explicitamente do rateio de curtailment.</p>
+            <p>As seguintes fontes sofrem curtailment <strong>implícito</strong>, categorizado como <strong>Corte na Distribuição</strong> :</p>
+            <ul>
+                <li>MMGD (Micro e Minigeração Distribuída)</li>
+                <li>PCH (Pequenas Centrais Hidrelétricas)</li>
+                <li>PCT (Pequenas Centrais Térmicas)</li>
+            </ul>
+            <p>Ou seja, caso exista sobra após cortar toda a oferta de UFV e EOL, o excedente de geração é alocado, via cortes, nessas fontes.</p>
+            
+            <h3>Região de Confiabilidade</h3>
+            <p>O estudo considera apenas as restrições de intercâmbio ExpNE e NNE → SE/CO.</p>
+            <p>Não são consideradas:</p>
+            <ul>
+                <li>Restrições internas aos subsistemas</li>
+                <li>Restrições Sul → Sudeste</li>
+            </ul>
+            
+            <hr>
+            
+            <h2>Limitações Computacionais</h2>
+            
+            <h3>Número de Cenários</h3>
+            <p>A quantidade de cenários cresce rapidamente com os dados de entrada:</p>
+            <pre><code>Exemplo: Total de cenários = Cenários_EOL/UFV × Perfis_Carga × Meses × Horas
+                  = 31 × 6 × 48 × 24 = 214.272 por subsistema</code></pre>
+            
+            <h3>Tempo de Processamento</h3>
+            <table>
+                <tr><th>Cenários EOL/UFV</th><th>Tempo Estimado</th></tr>
+                <tr><td>31 (padrão)</td><td>2-5 minutos</td></tr>
+                <tr><td>100</td><td>10-20 minutos</td></tr>
+                <tr><td>200</td><td>30-60 minutos</td></tr>
+            </table>
+            <p>O tempo varia conforme:</p>
+            <ul>
+                <li>Hardware disponível (CPU, RAM)</li>
+                <li>Horizonte de estudo (número de meses)</li>
+            </ul>
+            
+            <h3>Uso de Memória</h3>
+            <table>
+                <tr><th>Cenários EOL/UFV</th><th>RAM Estimada</th></tr>
+                <tr><td>31</td><td>2-4 GB</td></tr>
+                <tr><td>100</td><td>8-12 GB</td></tr>
+                <tr><td>200</td><td>16-24 GB</td></tr>
+            </table>
+            <p><strong>Recomendação:</strong> Para mais de 100 cenários, considere:</p>
+            <ul>
+                <li>Processar um ano por vez</li>
+                <li>Usar máquina com mais memória</li>
+                <li>Dividir os cenários em lotes</li>
+            </ul>
+            
+            <h3>Tamanho dos Arquivos de Saída</h3>
+            <table>
+                <tr><th>Cenários EOL/UFV</th><th>Tamanho Estimado</th></tr>
+                <tr><td>31</td><td>50-100 MB</td></tr>
+                <tr><td>100</td><td>150-300 MB</td></tr>
+                <tr><td>200</td><td>300-600 MB</td></tr>
+            </table>
+
+            <hr>
+            
+            <h2>Limitações da Interface</h2>
+            
+            <h3>Visualização com Muitos Cenários</h3>
+            <p>Com centenas de cenários, os gráficos da interface podem:</p>
+            <ul>
+                <li>Demorar para renderizar</li>
+                <li>Ficar menos responsivos aos filtros</li>
+                <li>Consumir mais memória do navegador</li>
+            </ul>
+            <p><strong>Solução:</strong> Para análises detalhadas, exporte os Parquets e use Pandas/DuckDB.</p>
+            
+            <h3>Tamanho Máximo de Upload</h3>
+            <p>O Streamlit tem limite padrão de <strong>200 MB</strong> por arquivo de upload.</p>
+            <p>Se seus arquivos de entrada forem maiores:</p>
+            <ol>
+                <li>Coloque diretamente na pasta <code>input/</code></li>
+                <li>Ou aumente o limite no <code>config.toml</code></li>
+            </ol>
+            
+            <hr>
+            
+            <h2>Validação dos Resultados</h2>
+            
+            <h3>Backtesting</h3>
+            <p>Comparações com dados verificados mostraram que a ferramenta pode <strong>subestimar</strong> o curtailment real quando:</p>
+            <ul>
+                <li>Geração térmica opera acima da inflexibilidade (CMO elevado)</li>
+                <li>Demanda real é menor que a projetada (temperaturas amenas)</li>
+                <li>Existem restrições internas aos subsistemas (não modeladas)</li>
+            </ul>
+            
+            <h3>Recomendações</h3>
+            <ol>
+                <li><strong>Interpretar como referência:</strong> Os resultados indicam tendências, não previsões exatas</li>
+                <li><strong>Sensibilidades:</strong> Execute múltiplos casos com diferentes premissas</li>
+                <li><strong>Atualização:</strong> Revise os insumos periodicamente com dados mais recentes</li>
+            </ol>
+            
+            <hr>
+            
+            <h2>Requisitos de Sistema</h2>
+            
+            <h3>Mínimos</h3>
+            <table>
+                <tr><th>Componente</th><th>Requisito</th></tr>
+                <tr><td>Sistema Operacional</td><td>Windows 10/11, Linux, macOS</td></tr>
+                <tr><td>Python</td><td>3.11+ (se executar via código)</td></tr>
+                <tr><td>RAM</td><td>4 GB</td></tr>
+                <tr><td>Disco</td><td>1 GB livre</td></tr>
+            </table>
+            
+            <h3>Recomendados</h3>
+            <table>
+                <tr><th>Componente</th><th>Requisito</th></tr>
+                <tr><td>RAM</td><td>8-16 GB</td></tr>
+                <tr><td>CPU</td><td>4+ cores</td></tr>
+                <tr><td>Disco</td><td>SSD</td></tr>
+            </table>
+            
+            <hr>
+            
+            <h2>Suporte</h2>
+            <p>Para reportar bugs ou sugerir melhorias, abra uma issue no <a href="https://github.com/ONSBR/dash_curtailment/issues" target="_blank">repositório GitHub</a>.</p>
+        </div>
+    </main>
+
+    <script>
+        function showSection(sectionId) {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            document.querySelectorAll('nav a').forEach(a => a.classList.remove('active'));
+            document.querySelector('nav a[href="#' + sectionId + '"]').classList.add('active');
+            window.scrollTo(0, 0);
+        }
+        
+        if (window.location.hash) {
+            const section = window.location.hash.substring(1);
+            if (document.getElementById(section)) {
+                showSection(section);
+            }
+        }
+    </script>
+</body>
+</html>
