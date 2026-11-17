@@ -1,4 +1,4 @@
-; Inno Setup Script para Curtailment
+﻿; Inno Setup Script para Curtailment
 ; Gera o instalador setup_curtailment.exe
 ;
 ; Pre-requisito: Inno Setup 6+ instalado
@@ -33,7 +33,7 @@ UninstallDisplayIcon={app}\Curtailment.exe
 PrivilegesRequired=lowest
 WizardStyle=modern
 DisableProgramGroupPage=yes
-LicenseFile=
+LicenseFile={#ProjRoot}\termos_de_uso.txt
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=force
@@ -42,6 +42,15 @@ CloseApplicationsFilter=Curtailment.exe
 [Languages]
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Messages]
+; Pagina de licenca usada para os Termos de Uso (texto em termos_de_uso.txt).
+brazilianportuguese.WizardLicense=Termos de Uso e Política de Privacidade
+brazilianportuguese.LicenseLabel=Leia os Termos de Uso e a Política de Privacidade antes de continuar.
+brazilianportuguese.LicenseLabel3=Para prosseguir com a instalação, é obrigatório aceitar os termos abaixo.
+english.WizardLicense=Terms of Use and Privacy Policy
+english.LicenseLabel=Please read the Terms of Use and Privacy Policy before continuing.
+english.LicenseLabel3=You must accept the terms below to continue with the installation.
 
 [Tasks]
 Name: "desktopicon"; Description: "Criar icone na Area de Trabalho"; GroupDescription: "Icones adicionais:"
@@ -59,6 +68,42 @@ Name: "{autodesktop}\Curtailment"; Filename: "{app}\Curtailment.exe"; Tasks: des
 Filename: "{app}\Curtailment.exe"; Description: "Abrir Curtailment agora"; Flags: nowait postinstall skipifsilent
 
 [Code]
+var
+  TermosCheckBox: TNewCheckBox;
+
+// Aceite obrigatorio dos Termos de Uso: substitui os botoes "Eu aceito /
+// Eu nao aceito" da pagina de licenca por um unico checkbox. O botao Avancar
+// so fica habilitado com o checkbox marcado. Em instalacao silenciosa
+// (/SILENT, /VERYSILENT) o Inno Setup nao exibe a pagina de licenca.
+procedure TermosCheckBoxClick(Sender: TObject);
+begin
+  WizardForm.LicenseAcceptedRadio.Checked := TermosCheckBox.Checked;
+  WizardForm.LicenseNotAcceptedRadio.Checked := not TermosCheckBox.Checked;
+  WizardForm.NextButton.Enabled := TermosCheckBox.Checked;
+end;
+
+procedure InitializeWizard();
+begin
+  WizardForm.LicenseAcceptedRadio.Visible := False;
+  WizardForm.LicenseNotAcceptedRadio.Visible := False;
+
+  TermosCheckBox := TNewCheckBox.Create(WizardForm);
+  TermosCheckBox.Parent := WizardForm.LicensePage;
+  TermosCheckBox.Left := WizardForm.LicenseAcceptedRadio.Left;
+  TermosCheckBox.Top := WizardForm.LicenseAcceptedRadio.Top;
+  TermosCheckBox.Width := WizardForm.LicenseMemo.Width;
+  TermosCheckBox.Height := WizardForm.LicenseAcceptedRadio.Height;
+  TermosCheckBox.Caption := 'Li e concordo com os Termos de Uso e Política de Privacidade';
+  TermosCheckBox.Checked := False;
+  TermosCheckBox.OnClick := @TermosCheckBoxClick;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if CurPageID = wpLicense then
+    WizardForm.NextButton.Enabled := TermosCheckBox.Checked;
+end;
+
 // Mata o processo Curtailment antes de instalar/desinstalar
 function InitializeSetup(): Boolean;
 var
