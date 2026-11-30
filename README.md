@@ -91,7 +91,7 @@ Para gerar um instalador de teste sem publicar, use **Actions → Build e Releas
 
 ## Documentação
 
-Documentação completa disponível em:
+Documentação completa disponível em: [https://onsbr.github.io/dash_curtailment](Github)
 
 Tutorial de uso da ferramenta disponível em: [https://www.youtube.com/watch?v=5yjJGKlkzMI](YouTube)
 
