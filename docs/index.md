@@ -32,6 +32,6 @@ Esta ferramenta foi desenvolvida para:
 
 ## Links Úteis
 
-- [Repositório GitHub](https://github.com/matheusvilella/curtailment-app)
+- [Repositório GitHub](https://github.com/onsbr/dash_curtailment)
 - [REN ANEEL 1030/2022](https://www2.aneel.gov.br/cedoc/ren20221030.pdf)
 - [REN ANEEL 1073/2023](https://www2.aneel.gov.br/cedoc/ren20231073.pdf)
