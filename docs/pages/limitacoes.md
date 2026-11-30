@@ -145,7 +145,3 @@ Comparações com dados verificados mostraram que a ferramenta pode **subestimar
 | Disco | SSD |
 
 ---
-
-## Suporte
-
-Para reportar bugs ou sugerir melhorias, abra uma issue no [repositório GitHub](https://github.com/matheusvilella/curtailment-app/issues).
