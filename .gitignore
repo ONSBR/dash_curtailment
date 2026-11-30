@@ -8,7 +8,8 @@ installer/
 *.exe
 
 # ==== Dados gerados / saidas / backups ====
-output/
+output/*
+!output/.gitkeep
 output_history/
 
 # ==== Ambiente virtual / caches Python ====

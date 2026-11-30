@@ -91,8 +91,9 @@ Para gerar um instalador de teste sem publicar, use **Actions → Build e Releas
 
 ## Documentação
 
-Documentação completa disponível em: 
-Tutorial de uso da ferramenta disponível em: [https://www.youtube.com/watch?v=5yjJGKlkzMI](https://www.youtube.com/watch?v=5yjJGKlkzMI)
+Documentação completa disponível em:
+
+Tutorial de uso da ferramenta disponível em: [https://www.youtube.com/watch?v=5yjJGKlkzMI](YouTube)
 
 ## Licença
 
