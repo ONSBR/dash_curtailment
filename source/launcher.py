@@ -169,7 +169,7 @@ def _selftest_paralelo():
         import pandas as pd
         import main as c
         import parallel_runner as pr
-        inp = os.environ.get("CURTAIL_SELFTEST_INP", r"C:\Users\ewerton.araujo\Downloads")
+        inp = os.environ.get("CURTAIL_SELFTEST_INP")
         gersim_file = os.environ.get("CURTAIL_SELFTEST_GERSIM", "gersim_100series.csv")
         carga = pd.read_csv(os.path.join(inp, "carga.csv"))
         gerns = pd.read_csv(os.path.join(inp, "gerns.csv"))
